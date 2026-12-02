@@ -1,16 +1,18 @@
-import { Component, OnInit, Input, ElementRef, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input, ElementRef, inject } from '@angular/core';
 
 import Map from 'ol/Map';
 import Control from 'ol/control/Control';
 import { Feature } from 'ol';
 import GeoJSON from 'ol/format/GeoJSON';
 import VectorSource from 'ol/source/Vector';
+import VectorLayer from 'ol/layer/Vector';
 import { CartospIsocurve } from "geopf-extensions-openlayers/src";
 import { RightpanelService } from '../../rightpanel/rightpanel.service';
 import { LocalisationInfoComponent } from '../../rightpanel/content/localisation-info/localisation-info.component';
 import { ApicartospService } from '../../services/apicartosp.service';
 import { GeocodageService } from '../../services/geocodage.service';
 import { catchError, of } from 'rxjs';
+import { IsochroneMarkers } from './isochrone-markers';
 
 @Component({
   selector: 'app-isochrone-simple',
@@ -18,7 +20,7 @@ import { catchError, of } from 'rxjs';
   template: '',
   styles: []
 })
-export class IsochroneSimpleComponent implements OnInit {
+export class IsochroneSimpleComponent implements OnInit, OnDestroy {
   private elementRef = inject(ElementRef);
   private rightpanelService = inject(RightpanelService);
   private apicartospService = inject(ApicartospService);
@@ -26,8 +28,16 @@ export class IsochroneSimpleComponent implements OnInit {
 
   @Input() map!: Map;
   control!: Control;
+  private markers!: IsochroneMarkers;
 
   ngOnInit() {
+    const wfsLayer = this.map.getAllLayers().find((layer): layer is VectorLayer<VectorSource> =>
+      layer instanceof VectorLayer && 'name' in layer && layer.name === 'IGNF_CARTO-SP_SERVICES-PUBLICS:__infos'
+    );
+    if (!wfsLayer) {
+      throw new Error('Services publics WFS layer is required for isochrone markers.');
+    }
+    this.markers = new IsochroneMarkers(this.map, wfsLayer);
     this.control = new CartospIsocurve({
       position : "top-left",
       target: this.elementRef.nativeElement,
@@ -148,6 +158,7 @@ export class IsochroneSimpleComponent implements OnInit {
     });
 
     this.control.addEventListener("isochrone:add",  (e: any) => {
+      this.markers.add(e.layer);
       const location = e.target._typologyLocationSelected;
 
       // Set loading state immediately and open the panel before the API call
@@ -202,11 +213,16 @@ export class IsochroneSimpleComponent implements OnInit {
     });
 
     this.control.addEventListener("isochrone:remove",  (e: any) => {
+      this.markers.remove(e.layer);
       this.rightpanelService.setContent(LocalisationInfoComponent,{map : this.map, location: {name: e.layer.values_.name_location,number: e.layer.values_.location}, type: "departement", isochronecall: true}, "locationinfo");
     });
 
     this.map.addControl(this.control);
   }
 
+  ngOnDestroy(): void {
+    this.markers?.dispose();
+    this.map.removeControl(this.control);
+  }
 }
 

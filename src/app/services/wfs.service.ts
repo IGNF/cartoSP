@@ -1,6 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { defer, map, Observable } from 'rxjs';
+
+export interface ServicePublicWfsConfiguration {
+  name: string;
+  serviceParams: {
+    serverUrl: Record<string, string>;
+  };
+}
+
+interface ServicePublicWfsResponse {
+  features: { properties: Record<string, unknown> }[];
+}
 
 @Injectable({
   providedIn: 'root'
@@ -17,6 +28,34 @@ export class WfsService {
     VERSION: "2.0.0",
     SERVICE: "WFS"
   };
+
+  getServicePublicById(id: string, configuration: ServicePublicWfsConfiguration): Observable<Record<string, unknown>> {
+    return defer(() => {
+      const endpoint = Object.entries(configuration.serviceParams.serverUrl)[0];
+      if (!id || !endpoint) {
+        throw new Error('Missing service public identifier or WFS endpoint.');
+      }
+      const [key, url] = endpoint;
+      const requestUrl = new URL(url);
+      // The WFS endpoint requires fully encoded CQL expressions.
+      for (const [name, value] of Object.entries({
+        ...this.defaultParams,
+        TYPENAME: configuration.name,
+        COUNT: '1',
+        cql_filter: "cleabs='" + id.replace(/'/g, "''") + "'",
+        ...(url.includes('/private/') ? { apikey: key } : {}),
+      })) {
+        requestUrl.searchParams.set(name, value);
+      }
+      return this.http.get<ServicePublicWfsResponse>(requestUrl.href).pipe(map(response => {
+        const properties = response.features?.[0]?.properties;
+        if (!properties || properties['cleabs'] !== id) {
+          throw new Error('Service public not found in the WFS response.');
+        }
+        return properties;
+      }));
+    });
+  }
 
   getCommuneFromBbox(bbox: string): Observable<any> {
     const req = Object.assign({}, this.defaultParams, {
