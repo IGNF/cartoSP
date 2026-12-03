@@ -3,6 +3,7 @@ import { Component, OnInit, Input, ElementRef, inject } from '@angular/core';
 import Map from 'ol/Map';
 import Control from 'ol/control/Control';
 import { WfsFilter } from "geopf-extensions-openlayers/src";
+import { SERVICE_PUBLIC_MARKER_PATHS } from './service-public-markers';
 
 @Component({
     selector: 'app-spwfsfilter',
@@ -20,7 +21,7 @@ export class SpwfsfilterComponent implements OnInit {
 
     const ThemesInfo = {
         "Administration locale": {
-            markerPath: "assets/images/mapmarker/administrations-locales/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Administration locale'],
             topologies: [
                 "Conseil départemental",
                 "France services",
@@ -31,7 +32,7 @@ export class SpwfsfilterComponent implements OnInit {
             ]
         },
         "Santé" : {
-            markerPath: "assets/images/mapmarker/sante/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Santé'],
             topologies: [
                 "Centre de Santé",
                 "Centre hospitalier (CH)",
@@ -42,7 +43,7 @@ export class SpwfsfilterComponent implements OnInit {
             ]
         },
         "Social" : {
-            markerPath: "assets/images/mapmarker/social/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Social'],
             topologies: [
                 "Caisse d'allocations familiales (Caf)",
                 "Caisse d'assurance retraite et de la santé au travail (Carsat)",
@@ -57,14 +58,14 @@ export class SpwfsfilterComponent implements OnInit {
             ]
         },
         "Travail, emploi, formation": {
-            markerPath: "assets/images/mapmarker/emploi-formation/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Travail, emploi, formation'],
             topologies: [
                 "France Travail",
                 "Mission locale pour l'insertion professionnelle et sociale des jeunes (16-25 ans)"
             ]
         },
         "Economie, finances, consommation" : {
-            markerPath: "assets/images/mapmarker/finance/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Economie, finances, consommation'],
             topologies: [
                 "Service de gestion comptable ou trésorerie",
                 "Service départemental des impôts foncier (SDIF)",
@@ -73,7 +74,7 @@ export class SpwfsfilterComponent implements OnInit {
             ]
         },
         "Droit, justice": {
-            markerPath: "assets/images/mapmarker/droit-justice/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Droit, justice'],
             topologies: [
                 "Bureau d'aide aux victimes du tribunal judiciaire",
                 "Maison de justice",
@@ -84,7 +85,7 @@ export class SpwfsfilterComponent implements OnInit {
             ]
         },
         "Environnement, logement, transports":  {
-            markerPath: "assets/images/mapmarker/environnement/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Environnement, logement, transports'],
             topologies: [
                 "Agence départementale d'information sur le logement (Adil)",
                 "Agence nationale de l'habitat (ANAH) - réseau local",
@@ -92,14 +93,14 @@ export class SpwfsfilterComponent implements OnInit {
             ]
         },
         "Sécurité, défense":  {
-            markerPath: "assets/images/mapmarker/securite/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Sécurité, défense'],
             topologies: [
                 "Brigade de gendarmerie",
                 "Commissariat de police"
             ]
         },
         "Enseignement": {
-            markerPath: "assets/images/mapmarker/enseignement/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Enseignement'],
             topologies: [
                 "Collège",
                 "Direction de services départementaux de l'Éducation nationale (Dsden) ",
@@ -110,7 +111,7 @@ export class SpwfsfilterComponent implements OnInit {
             ]
         },
         "Services de proximité": {
-            markerPath: "assets/images/mapmarker/services-proximite/",
+            markerPath: SERVICE_PUBLIC_MARKER_PATHS['Services de proximité'],
             topologies: [
                 "Bureau de poste",
                 "Agence postale",

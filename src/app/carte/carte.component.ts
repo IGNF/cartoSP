@@ -65,7 +65,7 @@ export class CarteComponent implements OnInit {
           return null;
         }
         //@ts-expect-error The layer object does not have a 'name' property in its type definition, but we are using it for identification purposes.
-        if(layer.name === "IGNF_CARTO-SP_SERVICES-PUBLICS:__infos"){
+        if((layer && layer.name === "IGNF_CARTO-SP_SERVICES-PUBLICS:__infos") || feature.get('isochroneMarker') === true){
           return feature;
         }else{
           return null;
@@ -74,14 +74,8 @@ export class CarteComponent implements OnInit {
       
       if(feature){
         const coordinate = evt.coordinate;
-        //@ts-expect-error The feature object does not have a 'values_' property in its type definition, but we are using it for identification purposes.
-        if(feature.values_.type_structure == "Permanence"){
-          //@ts-expect-error The feature object does not have a 'values_' property in its type definition, but we are using it for identification purposes.
-          document.getElementById("tooltip-feature").innerHTML = '<div>' + feature.values_.nom + '</div>';
-        }else{
-          //@ts-expect-error The feature object does not have a 'values_' property in its type definition, but we are using it for identification purposes.
-          document.getElementById("tooltip-feature").innerHTML = '<div>' + feature.values_.nom + '</div>';
-        }
+        //@ts-expect-error The tooltip element is not recognized by TypeScript, but it exists in the DOM.
+        document.getElementById("tooltip-feature").textContent = feature.get('nom') ?? feature.get('typologie');
         
         overlay.setPosition(coordinate);
         overlay.setOffset([10,12]);

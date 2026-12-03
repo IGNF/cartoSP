@@ -47,6 +47,14 @@ Exemple d'utilisation de openlayers sur angular :
 
 - Lancez `ng build` pour compiler le projet. Le build sera ensuite accessible sur le dossier `dist/` .
 
+### Marqueurs des isochrones
+
+Les résultats de l'API isochrone doivent fournir `sp_id`, `x`, `y` (EPSG:4326), `thematique` et `type_structure` dans les propriétés de chaque surface. Le champ `nom` est affiché au survol du point, avec la typologie en repli s'il est absent. Les points de départ utilisent les mêmes icônes que le filtre WFS et sont dédupliqués par `sp_id` entre les isochrones visibles. Si le WFS affiche déjà l'établissement (`cleabs` côté WFS), son marqueur est prioritaire pour conserver les interactions existantes. Masquer ou supprimer un isochrone retire ses points, sauf s'ils restent utilisés par un autre isochrone visible ou affichés par le WFS.
+
+Un clic sur un point de départ ouvre la même fiche de service public que le WFS. Les informations sont réutilisées depuis les points WFS déjà chargés ou récupérées à la demande par `cleabs`, même si le filtre WFS est désactivé ou si le niveau de zoom ne charge pas encore ces points.
+
+Au survol d'un point, les contours de ses isochrones visibles sont accentués avec un fin liseré blanc et leur fond est renforcé par un remplissage supplémentaire de même couleur, à 50 % d'opacité, y compris si le marqueur est affiché par le WFS. La surbrillance disparaît en quittant le point ou la carte, ou en déplaçant la carte, et le remplissage initial est alors retrouvé.
+
 ### CSP et Matomo
 
 La configuration `security.autoCsp` reste activée : Angular génère une politique CSP à base de hachages dans le HTML compilé. L'initialisation Matomo est chargée depuis `src/assets/matomo-init.js` avec le nonce dynamique injecté par Nginx, sans script Matomo inline. Le module d'opposition est chargé dynamiquement par le composant de la page « Données personnelles », une fois son conteneur affiché.
