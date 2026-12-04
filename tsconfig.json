@@ -19,6 +19,9 @@
     "paths": {
       "opening_hours": [
         "node_modules/opening_hours/types/index.d.ts"
+      ],
+      "ol-print": [
+        "libs/ol-print/index.js"
       ]
     },
     "importHelpers": true,

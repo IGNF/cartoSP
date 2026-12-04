@@ -1,0 +1,1 @@
+export const OL_PRINT_VERSION: string;

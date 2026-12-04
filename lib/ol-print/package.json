@@ -1,0 +1,11 @@
+{
+  "name": "ol-print",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "peerDependencies": {
+    "ol": "^10.8.0",
+    "jspdf": "^4.0.0"
+  }
+}
