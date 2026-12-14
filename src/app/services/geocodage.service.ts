@@ -125,7 +125,7 @@ export class GeocodageService {
     const params = {
       ...this.defaultParams,
       TYPENAME: 'ADMINEXPRESS-COG.LATEST:region',
-      cql_filter: `code_insee=${codeRegion}`,
+      cql_filter: `code_insee='${codeRegion}'`,
       PROPERTYNAME: 'code_insee,nom_officiel',
       COUNT: '1',
     }
@@ -144,28 +144,28 @@ export class GeocodageService {
     COUNT: '1',
   };
 
-return this.http.get<any>(this.apiExpressUrl, { params }).pipe(
-    map(res => {
-      const dep = res.features?.[0]?.properties;
-      if (!dep) throw new Error(`Département ${codeDep} introuvable`);
-      return dep;
-    }),
-    switchMap(dep =>
-      this.getRegionByCode(dep.code_insee_de_la_region).pipe(
-        map(res => {
-          const reg = res.features?.[0]?.properties;
-          return {
-            departementCode: dep.code_insee,
-            departementNom: dep.nom_officiel,
-            regionCode: reg.code_insee,
-            regionNom: reg.nom_officiel,
-            departementSlug: slugify(dep.nom_officiel),
-            regionSlug: slugify(reg.nom_officiel),
-          };
-        })
+  return this.http.get<any>(this.apiExpressUrl, { params }).pipe(
+      map(res => {
+        const dep = res.features?.[0]?.properties;
+        if (!dep) throw new Error(`Département ${codeDep} introuvable`);
+        return dep;
+      }),
+      switchMap(dep =>
+        this.getRegionByCode(dep.code_insee_de_la_region).pipe(
+          map(res => {
+            const reg = res.features?.[0]?.properties;
+            return {
+              departementCode: dep.code_insee,
+              departementNom: dep.nom_officiel,
+              regionCode: reg.code_insee,
+              regionNom: reg.nom_officiel,
+              departementSlug: slugify(dep.nom_officiel),
+              regionSlug: slugify(reg.nom_officiel),
+            };
+          })
+        )
       )
-    )
-  );
+    );
 
   }
 

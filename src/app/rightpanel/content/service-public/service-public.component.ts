@@ -2,8 +2,6 @@ import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, 
 
 import {TitleCasePipe} from '@angular/common';
 
-import { firstValueFrom } from 'rxjs';
-
 import { DsfrTabsModule, DsfrAccordionModule, DsfrButtonModule } from '@edugouvfr/ngx-dsfr';
 
 import { RightpanelService } from '../../rightpanel.service';
@@ -18,7 +16,7 @@ interface days {
   time: string[];
 }
 
-const DILA_MODIFICATION_FORM_LINK = "https://lannuaire.service-public.gouv.fr/"
+const DILA_MODIFICATION_FORM_LINK = "https://lannuaire.service-public.gouv.fr"
 
 /*interface responseListType {
   name : string,
@@ -208,6 +206,9 @@ export class ServicePublicComponent implements OnInit, AfterViewInit {
   }
 
   fetchUpdateFormLink(dila_id: string){
+
+    console.log(this.data.selectedSP)
+
     if(!dila_id) {
       this.updateFormLink = null;
       return;
@@ -222,14 +223,13 @@ export class ServicePublicComponent implements OnInit, AfterViewInit {
 
     dila_id = dila_id.replace(/^DILA:/, '').replace(/\/.*/, '');
 
-    const dep_code = this.data.selectedSP.code_insee.substring(0,2);
+    const dep_code = this.data.selectedSP.code_dep;
     if (!dep_code) return;
 
-    let region_slug;
-    let departement_slug;
 
     this.geocodageService.getDepartementEtRegion(dep_code).subscribe({
       next: r => {
+        console.log(this.data.selectedSP)
         console.log(r.regionSlug, r.departementSlug);
         this.updateFormLink = `${DILA_MODIFICATION_FORM_LINK}/${r.regionSlug}/${r.departementSlug}/${dila_id}/demande-de-mise-a-jour`;
       }, 
