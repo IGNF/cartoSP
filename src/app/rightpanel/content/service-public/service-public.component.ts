@@ -2,10 +2,13 @@ import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, 
 
 import {TitleCasePipe} from '@angular/common';
 
+import { firstValueFrom } from 'rxjs';
+
 import { DsfrTabsModule, DsfrAccordionModule, DsfrButtonModule } from '@edugouvfr/ngx-dsfr';
 
 import { RightpanelService } from '../../rightpanel.service';
 import { ApicartospService } from './../../../services/apicartosp.service';
+import { GeocodageService } from 'src/app/services/geocodage.service';
 import { LocalisationComponent } from '../../content/localisation/localisation.component';
 
 import opening_hours from 'opening_hours';
@@ -14,6 +17,8 @@ interface days {
   day: string;
   time: string[];
 }
+
+const DILA_MODIFICATION_FORM_LINK = "https://lannuaire.service-public.gouv.fr/"
 
 /*interface responseListType {
   name : string,
@@ -29,6 +34,7 @@ interface days {
 export class ServicePublicComponent implements OnInit, AfterViewInit {
   rightpanelService = inject(RightpanelService);
   private apicartospService = inject(ApicartospService);
+  private geocodageService = inject(GeocodageService);
   private cdr = inject(ChangeDetectorRef);
 
 
@@ -42,6 +48,7 @@ export class ServicePublicComponent implements OnInit, AfterViewInit {
   serviceName?: string|null;
   websiteUrls: string[] = [];
   accessibilityLink: string | null = null;
+  updateFormLink: string | null = null;
   readonly modaliteDetailsMaxHeight = 100;
   isModaliteDetailsExpanded = false;
   isModaliteDetailsOverflowing = false;
@@ -53,6 +60,7 @@ export class ServicePublicComponent implements OnInit, AfterViewInit {
     this.typeStructure = this.data.selectedSP.type_structure;
     this.websiteUrls = this.extractWebsiteUrls(this.data.selectedSP.site_internet);
     this.fetchAccessibilityLink(this.data.selectedSP.identifiants_sources);
+    this.fetchUpdateFormLink(this.data.selectedSP.identifiants_sources);
 
     switch (this.typeStructure) {
       case "Implantation":
@@ -197,6 +205,40 @@ export class ServicePublicComponent implements OnInit, AfterViewInit {
       },
       error : (error: any) => { this.accessibilityLink =  null; console.error('Error fetching accessibility link:', error) }
     });
+  }
+
+  fetchUpdateFormLink(dila_id: string){
+    if(!dila_id) {
+      this.updateFormLink = null;
+      return;
+    }
+
+    dila_id = dila_id.trim();
+
+    if(!dila_id.startsWith('DILA:')) {
+      this.updateFormLink = null;
+      return;
+    }
+
+    dila_id = dila_id.replace(/^DILA:/, '').replace(/\/.*/, '');
+
+    const dep_code = this.data.selectedSP.code_insee.substring(0,2);
+    if (!dep_code) return;
+
+    let region_slug;
+    let departement_slug;
+
+    this.geocodageService.getDepartementEtRegion(dep_code).subscribe({
+      next: r => {
+        console.log(r.regionSlug, r.departementSlug);
+        this.updateFormLink = `${DILA_MODIFICATION_FORM_LINK}/${r.regionSlug}/${r.departementSlug}/${dila_id}/demande-de-mise-a-jour`;
+      }, 
+      error: err => {
+        this.updateFormLink = null;
+        console.error('Error building update form link:', err);
+      }      
+    });
+
   }
 
   buildTimeTable(data: string){

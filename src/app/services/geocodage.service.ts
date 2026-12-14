@@ -1,6 +1,23 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
+
+export interface DepartementRegion {
+  departementCode: string;
+  regionCode: string;
+  departementNom: string;
+  regionNom: string;
+  departementSlug: string;
+  regionSlug: string;
+}
+
+function slugify(value: string): string {
+  return value
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 @Injectable({
   providedIn: 'root'
@@ -102,6 +119,54 @@ export class GeocodageService {
       COUNT: '1',
     };
     return this.http.get(this.apiExpressUrl, { params });
+  }
+
+  getRegionByCode(codeRegion: string): Observable<any> {
+    const params = {
+      ...this.defaultParams,
+      TYPENAME: 'ADMINEXPRESS-COG.LATEST:region',
+      cql_filter: `code_insee=${codeRegion}`,
+      PROPERTYNAME: 'code_insee,nom_officiel',
+      COUNT: '1',
+    }
+    return this.http.get(this.apiExpressUrl, { params });
+  }
+
+
+
+  getDepartementEtRegion(codeDep: string): Observable<DepartementRegion> {
+
+    const params = {
+    ...this.defaultParams,
+    TYPENAME: 'ADMINEXPRESS-COG.LATEST:departement',
+    cql_filter: `code_insee='${codeDep}'`,
+    PROPERTYNAME: 'code_insee,nom_officiel,code_insee_de_la_region',
+    COUNT: '1',
+  };
+
+return this.http.get<any>(this.apiExpressUrl, { params }).pipe(
+    map(res => {
+      const dep = res.features?.[0]?.properties;
+      if (!dep) throw new Error(`Département ${codeDep} introuvable`);
+      return dep;
+    }),
+    switchMap(dep =>
+      this.getRegionByCode(dep.code_insee_de_la_region).pipe(
+        map(res => {
+          const reg = res.features?.[0]?.properties;
+          return {
+            departementCode: dep.code_insee,
+            departementNom: dep.nom_officiel,
+            regionCode: reg.code_insee,
+            regionNom: reg.nom_officiel,
+            departementSlug: slugify(dep.nom_officiel),
+            regionSlug: slugify(reg.nom_officiel),
+          };
+        })
+      )
+    )
+  );
+
   }
 
 }
