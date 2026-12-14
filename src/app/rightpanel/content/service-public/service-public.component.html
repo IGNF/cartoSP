@@ -84,6 +84,18 @@
             }
         </div>
     </div>
+    <div>
+        <div class="info-list">
+            <span class="fr-icon-edit-box-fill fr-icon--md info-icon" aria-hidden="true"></span>
+            <div class="info-content">
+                @if (updateFormLink) {
+                    <a [href]="updateFormLink" target="_blank" rel="noopener noreferrer">Demander une mise à jour des informations</a>
+                } @else {
+                    Pas de formulaire de modification
+                }
+            </div>
+        </div>
+    </div>
     <!-- Informations capacité et fréquence (désactivé pour le 30 juin) -->
     <!--<div id="infos-cf">
         <div class="frequence">
