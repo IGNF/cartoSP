@@ -484,7 +484,9 @@
           <dsfr-accordion [expanded]="true">
             <ng-container heading>{{isochrone.layername}} ({{isochrone.name_location}} - {{isochrone.location}}; {{isochrone.time}}; {{isochrone.ride}}) </ng-container>
             <ng-container content>
-              @if(isochrone.totalsDepartement.percentages?.pop && isochrone.totalsDepartement.percentages?.pauv && isochrone.totalsDepartement.percentages?.plus_65){
+              @if(isochrone.totalsDepartement.percentages?.pop && isochrone.totalsDepartement.percentages?.pauv && (isochrone.totalsDepartement.percentages?.plus_65 || isochrone.totalsDepartement.percentages?.moins_18)){
+                  @let agePercentages = isochrone.totalsDepartement.percentages.plus_65 ?? isochrone.totalsDepartement.percentages.moins_18;
+                  @let ageLabel = isochrone.totalsDepartement.percentages.plus_65 ? 'des plus de 65 ans' : 'des moins de 18 ans';
                   <div class="fr-table fr-table--bordered fr-table--infos fr-tables--infos-nomargin">
                       <div class="fr-table__wrapper fr-table-wrapper-cartosp">
                           <div class="fr-table__container">
@@ -570,28 +572,28 @@
                                       <tr>
                                         <th class="th-left th-left-sp" scope="row">
                                           <div class="th-content">
-                                            Pourcentage des plus de 65 ans du département couverts
-                                            <button class="fr-btn--tooltip fr-btn" type="button" id="button-per-65-{{idx}}" [attr.aria-describedby]="'tooltip-per-65-' + idx">
+                                            Pourcentage {{ageLabel}} du département couverts
+                                            <button class="fr-btn--tooltip fr-btn" type="button" id="button-per-age-{{idx}}" [attr.aria-describedby]="'tooltip-per-age-' + idx">
                                               Source
                                             </button>
-                                            <span class="fr-tooltip fr-placement" id="tooltip-per-65-{{idx}}" role="tooltip" aria-hidden="true">Médiane correspond à la médiane nationale. Min et max correspondent aux départements avec la plus faible et la plus grande valeur.</span>
+                                            <span class="fr-tooltip fr-placement" id="tooltip-per-age-{{idx}}" role="tooltip" aria-hidden="true">Médiane correspond à la médiane nationale. Min et max correspondent aux départements avec la plus faible et la plus grande valeur.</span>
                                           </div>
                                         </th>
-                                        <td class="th-right-sp row-td">{{formatNumberReal(isochrone.totalsDepartement.percentages.plus_65.pourcentage_population_couverte,'1.2-2') }}%</td>
+                                        <td class="th-right-sp row-td">{{formatNumberReal(agePercentages.pourcentage_population_couverte,'1.2-2') }}%</td>
                                       </tr>
                                     </thead>
                                     <tbody>
                                       <tr>
                                         <th class="td-left-sp row-th" scope="row">Médiane</th>
-                                        <td class="td-right-sp">{{formatNumberReal(isochrone.totalsDepartement.percentages.plus_65.mediane,'1.2-2')}}%</td>
+                                        <td class="td-right-sp">{{formatNumberReal(agePercentages.mediane,'1.2-2')}}%</td>
                                       </tr>
                                       <tr>
                                         <th class="td-left-sp row-th" scope="row">Min</th>
-                                        <td class="td-right-sp">{{formatNumberReal(isochrone.totalsDepartement.percentages.plus_65.min,'1.2-2')}}%</td>
+                                        <td class="td-right-sp">{{formatNumberReal(agePercentages.min,'1.2-2')}}%</td>
                                       </tr>
                                       <tr>
                                         <th class="td-left-sp row-th" scope="row">Max</th>
-                                        <td class="td-right-sp">{{formatNumberReal(isochrone.totalsDepartement.percentages.plus_65.max,'1.2-2')}}%</td>
+                                        <td class="td-right-sp">{{formatNumberReal(agePercentages.max,'1.2-2')}}%</td>
                                       </tr>
                                     </tbody>
                                   </table>
