@@ -49,6 +49,10 @@ export class SpselectorComponent implements OnInit, OnDestroy {
       this.resetSelection();
       this.errorMessage = '';
       const feature = this.map.forEachFeatureAtPixel(evt.pixel, (feature, layer) => {
+        const clusteredFeatures = feature.get('features') as Feature[] | undefined;
+        if (clusteredFeatures) {
+          return clusteredFeatures.length === 1 ? clusteredFeatures[0] : undefined;
+        }
         if (feature instanceof Feature && (layer === splayer || feature.get('isochroneMarker') === true)) {
           return feature;
         }

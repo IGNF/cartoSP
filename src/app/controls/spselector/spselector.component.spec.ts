@@ -89,6 +89,24 @@ describe('SpselectorComponent', () => {
     expect(feature.getStyle()).toBe(style);
   });
 
+  it('selects the original point when a cluster contains one visible service', () => {
+    const feature = new Feature({ nom: 'Service dans un cluster' });
+    click(new Feature({ features: [feature] }));
+    expect(feature.getStyle()).toBe(SELECTED_SERVICE_PUBLIC_STYLE);
+    expect(panel.setContent).toHaveBeenCalledWith(
+      ServicePublicComponent, { selectedSP: feature.getProperties(), map }, 'spinfos'
+    );
+  });
+
+  it('leaves multi-point clusters to the cluster interaction', () => {
+    const first = new Feature({ nom: 'Premier service' });
+    const second = new Feature({ nom: 'Second service' });
+    click(new Feature({ features: [first, second] }));
+    expect(first.getStyle()).toBeFalsy();
+    expect(second.getStyle()).toBeFalsy();
+    expect(panel.setContent).not.toHaveBeenCalled();
+  });
+
   it('opens the full cached WFS record for an unmanaged isochrone marker', () => {
     const details = new Feature({ cleabs: 'SERV_PUB1', nom: 'Accueil Caf', id_position: 'P1' });
     wfsLayer.getSource()!.addFeature(details);

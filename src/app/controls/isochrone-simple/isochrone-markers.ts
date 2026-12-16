@@ -38,7 +38,8 @@ export class IsochroneMarkers {
       }
 
       const wfsFeature = this.getWfsFeatures().get(id);
-      if (wfsFeature && this.wfsLayer.isVisible(this.map.getView()) && this.wfsLayer.getOpacity() > 0) {
+      const wfsRenderingLayer = this.wfsLayer.get('clusterLayer') ?? this.wfsLayer;
+      if (wfsFeature && wfsRenderingLayer.isVisible(this.map.getView()) && wfsRenderingLayer.getOpacity() > 0) {
         const styleFunction = wfsFeature.getStyleFunction() ?? this.wfsLayer.getStyleFunction();
         const style = styleFunction?.(wfsFeature, resolution);
         if (Array.isArray(style) ? style.length > 0 : !!style) {
@@ -69,6 +70,11 @@ export class IsochroneMarkers {
           return;
         }
         const id = map.forEachFeatureAtPixel(event.pixel, (feature, layer) => {
+          const members = feature.get('features') as Feature[] | undefined;
+          if (members?.length === 1) {
+            const id: unknown = members[0].get('cleabs');
+            return typeof id === 'string' ? id : undefined;
+          }
           if (layer === wfsLayer || feature.get('isochroneMarker') === true) {
             const id: unknown = feature.get('cleabs');
             if (typeof id === 'string') {

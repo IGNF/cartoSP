@@ -8,7 +8,7 @@ import { Observable } from 'rxjs';
 export class ApicartospService {
     private http = inject(HttpClient);
 
-    public apiUrl = '/api';
+    public apiUrl = 'https://qlf-cartosp.modernisation.gouv.fr/api';
 
     // Get commune infos
     getCommuneInfos(query: string): Observable<any> {
