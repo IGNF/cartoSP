@@ -1,6 +1,7 @@
 import { Icon, Style } from 'ol/style';
 
 export const SELECTED_SERVICE_PUBLIC_STYLE = new Style({
+  zIndex: 5,
   image: new Icon({
     anchor: [0.5, 37],
     anchorXUnits: 'fraction',

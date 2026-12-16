@@ -6,9 +6,11 @@ import { LayerWFS as GeoportalLayerWFS, LayerMapBox as GeoportalLayerTMS } from 
 import Overlay from 'ol/Overlay';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
+import LineString from 'ol/geom/LineString';
 import VectorLayer from 'ol/layer/Vector';
+import VectorSource from 'ol/source/Vector';
 import Cluster from 'ol/source/Cluster';
-import { Style } from 'ol/style';
+import { Circle, Fill, Stroke, Style } from 'ol/style';
 import Icon from 'ol/style/Icon';
 import { EventsKey } from 'ol/events';
 import { unByKey } from 'ol/Observable';
@@ -41,6 +43,7 @@ class ExactCoordinateCluster extends Cluster<Feature> {
         geometry: point,
         features,
         servicePublicCluster: true,
+        servicePublicClusterKey: `${point.getCoordinates()[0]}\u0000${point.getCoordinates()[1]}`,
       }));
     }
   }
@@ -72,7 +75,11 @@ export class CarteComponent implements OnInit, OnDestroy {
   @Output() loadingComplete = new EventEmitter<void>();
   private readonly listeners: EventsKey[] = [];
   private clusterLayer?: VectorLayer<Cluster<Feature>>;
-  private clusterOverlay?: Overlay;
+  private spiderLayer?: VectorLayer<VectorSource>;
+  private expandedCluster?: Feature;
+  private expandedClusterKey?: string;
+  private spiderAnimation?: number;
+  private spiderClosing = false;
 
   ngOnInit() {
     const wfsLayer = new GeoportalLayerWFS({
@@ -137,7 +144,8 @@ export class CarteComponent implements OnInit, OnDestroy {
       }
 
       const feature = members?.[0] ?? hitFeatures.find(candidate =>
-        candidate instanceof Feature && candidate.get('isochroneMarker') === true
+        candidate instanceof Feature &&
+          (candidate.get('isochroneMarker') === true || candidate.get('spiderMember') === true)
       ) as Feature | undefined;
       
       if(feature){
@@ -169,16 +177,20 @@ export class CarteComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     unByKey(this.listeners);
-    if (this.clusterOverlay) {
-      this.map.removeOverlay(this.clusterOverlay);
-      this.clusterOverlay = undefined;
-    }
     if (this.clusterLayer) {
       this.clusterLayer.setMap(null);
       const source = this.clusterLayer.getSource();
       source?.setSource(null);
       this.clusterLayer.dispose();
       this.clusterLayer = undefined;
+    }
+    if (this.spiderAnimation !== undefined) {
+      cancelAnimationFrame(this.spiderAnimation);
+    }
+    if (this.spiderLayer) {
+      this.spiderLayer.setMap(null);
+      this.spiderLayer.dispose();
+      this.spiderLayer = undefined;
     }
     this.clusterStyles.clear();
   }
@@ -224,16 +236,23 @@ export class CarteComponent implements OnInit, OnDestroy {
       wfsLayer.on('change', () => clusterSource.refresh()),
     );
 
-    const popupElement = this.createClusterPopup();
-    this.clusterOverlay = new Overlay({
-      element: popupElement,
-      positioning: 'bottom-center',
-      offset: [0, -24],
-      stopEvent: true,
+    this.spiderLayer = new VectorLayer({
+      source: new VectorSource(),
+      style: feature => this.spiderStyle(wfsLayer, feature as Feature),
     });
-    this.map.addOverlay(this.clusterOverlay);
+    this.spiderLayer.setMap(this.map);
 
     this.listeners.push(this.map.on('click', event => {
+      const hitSpiderMember = this.map.forEachFeatureAtPixel(event.pixel, feature =>
+        feature.get('spiderMember') === true ? feature : undefined
+      );
+      if (hitSpiderMember) {
+        return;
+      }
+      if (this.expandedCluster) {
+        this.closeSpider();
+        return;
+      }
       const cluster = this.map.forEachFeatureAtPixel(event.pixel, feature => {
         const members = feature.get('features') as Feature[] | undefined;
         return feature.get('servicePublicCluster') === true && members && members.length > 1
@@ -241,14 +260,12 @@ export class CarteComponent implements OnInit, OnDestroy {
           : undefined;
       });
       if (!cluster) {
-        popupElement.hidden = true;
-        this.clusterOverlay?.setPosition(undefined);
+        this.closeSpider();
         return;
       }
 
       const members = cluster.get('features') as Feature[];
-      this.showClusterPopup(popupElement, members);
-      this.clusterOverlay?.setPosition((cluster.getGeometry() as Point).getCoordinates());
+      this.openSpider(wfsLayer, cluster as Feature, members);
     }));
   }
 
@@ -334,6 +351,189 @@ export class CarteComponent implements OnInit, OnDestroy {
     });
   }
 
+  private spiderStyle(wfsLayer: GeoportalLayerWFS, feature: Feature): Style | Style[] {
+    if (feature.get('spiderOrigin') === true) {
+      return new Style({
+        image: new Circle({
+          radius: 5,
+          fill: new Fill({ color: '#ffffff' }),
+          stroke: new Stroke({ color: '#000091', width: 2 }),
+        }),
+        zIndex: 3,
+      });
+    }
+    if (feature.get('spiderLink') === true) {
+      return new Style({
+        stroke: new Stroke({
+          color: 'rgba(22, 22, 22, 0.65)',
+          width: 2.5,
+          lineDash: [4, 4],
+        }),
+        zIndex: 1,
+      });
+    }
+
+    const original = feature.get('spiderOriginal') as Feature | undefined;
+    if (!original) {
+      return [];
+    }
+    const resolution = this.map.getView().getResolution() ?? 1;
+    const styleFunction = original.getStyleFunction() ?? wfsLayer.getStyleFunction();
+    const pointStyle = styleFunction?.(original, resolution);
+    if (pointStyle) {
+      const styles = Array.isArray(pointStyle) ? pointStyle : [pointStyle];
+      styles.forEach(style => style.setZIndex(4));
+      return styles;
+    }
+    return new Style({
+      image: new Circle({
+        radius: 7,
+        fill: new Fill({ color: '#000091' }),
+        stroke: new Stroke({ color: '#ffffff', width: 2 }),
+      }),
+      zIndex: 2,
+    });
+  }
+
+  private openSpider(
+    wfsLayer: GeoportalLayerWFS,
+    cluster: Feature,
+    members: Feature[],
+  ): void {
+    this.closeSpider();
+    this.expandedCluster = cluster;
+    this.expandedClusterKey = cluster.get('servicePublicClusterKey');
+    this.clusterLayer?.getSource()?.removeFeature(cluster);
+
+    const source = this.spiderLayer?.getSource();
+    const geometry = cluster.getGeometry();
+    if (!source || !(geometry instanceof Point)) {
+      return;
+    }
+
+    const origin = geometry.getCoordinates();
+    const originPixel = this.map.getPixelFromCoordinate(origin);
+    const radius = Math.min(110, Math.max(52, 20 + members.length * 11));
+    const links: Feature<LineString>[] = [];
+    const markers: Feature<Point>[] = [];
+    const originMarker = new Feature<Point>({
+      geometry: new Point(origin),
+      spiderOrigin: true,
+    });
+
+    members.forEach((member, index) => {
+      const angle = (index / members.length) * Math.PI * 2;
+      const destination = this.map.getCoordinateFromPixel([
+        originPixel[0] + Math.cos(angle) * radius,
+        originPixel[1] + Math.sin(angle) * radius,
+      ]);
+      const marker = new Feature<Point>({
+        ...member.getProperties(),
+        geometry: new Point(origin),
+        spiderMember: true,
+        spiderOriginal: member,
+        spiderDestination: destination,
+      });
+      const link = new Feature<LineString>({
+        geometry: new LineString([origin, origin]),
+        spiderLink: true,
+        spiderMarker: marker,
+      });
+      links.push(link);
+      markers.push(marker);
+    });
+    source.addFeatures([originMarker, ...links, ...markers]);
+
+    const duration = 420;
+    const start = performance.now();
+    const animate = (time: number) => {
+      const progress = Math.min(1, (time - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      markers.forEach((marker, index) => {
+        const destination = marker.get('spiderDestination') as number[];
+        const position = [
+          origin[0] + (destination[0] - origin[0]) * eased,
+          origin[1] + (destination[1] - origin[1]) * eased,
+        ];
+        marker.getGeometry()?.setCoordinates(position);
+        links[index]?.getGeometry()?.setCoordinates([origin, position]);
+      });
+      if (progress < 1) {
+        this.spiderAnimation = requestAnimationFrame(animate);
+      } else {
+        this.spiderAnimation = undefined;
+      }
+    };
+    this.spiderAnimation = requestAnimationFrame(animate);
+    this.map.once('movestart', () => this.closeSpider());
+  }
+
+  private closeSpider(): void {
+    if (this.spiderAnimation !== undefined) {
+      cancelAnimationFrame(this.spiderAnimation);
+      this.spiderAnimation = undefined;
+    }
+    if (!this.expandedCluster || this.spiderClosing) {
+      this.restoreSpiderCluster();
+      return;
+    }
+
+    this.spiderClosing = true;
+    const source = this.spiderLayer?.getSource();
+    const clusterGeometry = this.expandedCluster.getGeometry();
+    if (!source || !(clusterGeometry instanceof Point)) {
+      this.restoreSpiderCluster();
+      return;
+    }
+
+    const origin = clusterGeometry.getCoordinates();
+    const markers = source.getFeatures().filter(feature =>
+      feature.get('spiderMember') === true
+    ) as Feature<Point>[];
+    const starts = markers.map(marker => marker.getGeometry()?.getCoordinates() ?? origin);
+    const links = markers.map(marker =>
+      source.getFeatures().find(feature => feature.get('spiderMarker') === marker) as Feature<LineString> | undefined
+    );
+    const duration = 320;
+    const start = performance.now();
+    const animate = (time: number) => {
+      const progress = Math.min(1, (time - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      markers.forEach((marker, index) => {
+        const from = starts[index];
+        const position = [
+          from[0] + (origin[0] - from[0]) * eased,
+          from[1] + (origin[1] - from[1]) * eased,
+        ];
+        marker.getGeometry()?.setCoordinates(position);
+        links[index]?.getGeometry()?.setCoordinates([origin, position]);
+      });
+      if (progress < 1) {
+        this.spiderAnimation = requestAnimationFrame(animate);
+      } else {
+        this.spiderAnimation = undefined;
+        this.restoreSpiderCluster();
+      }
+    };
+    this.spiderAnimation = requestAnimationFrame(animate);
+  }
+
+  private restoreSpiderCluster(): void {
+    this.spiderLayer?.setVisible(false);
+    this.spiderLayer?.getSource()?.clear();
+    const clusterSource = this.clusterLayer?.getSource();
+    if (this.expandedCluster && clusterSource && !clusterSource.hasFeature(this.expandedCluster)) {
+      clusterSource.addFeature(this.expandedCluster);
+    }
+    this.expandedCluster = undefined;
+    this.expandedClusterKey = undefined;
+    this.spiderClosing = false;
+    this.spiderLayer?.changed();
+    clusterSource?.changed();
+    this.map.renderSync();
+    this.spiderLayer?.setVisible(true);
+  }
+
   private isFeatureRendered(wfsLayer: GeoportalLayerWFS, feature: Feature): boolean {
     const resolution = this.map.getView().getResolution();
     if (resolution === undefined) {
@@ -342,51 +542,6 @@ export class CarteComponent implements OnInit, OnDestroy {
     const styleFunction = feature.getStyleFunction() ?? wfsLayer.getStyleFunction();
     const style = styleFunction?.(feature, resolution);
     return Array.isArray(style) ? style.length > 0 : style != null;
-  }
-
-  private createClusterPopup(): HTMLElement {
-    const popup = document.createElement('section');
-    popup.className = 'cartosp-cluster-tooltip';
-    popup.hidden = true;
-    popup.setAttribute('aria-label', 'Services publics du groupe');
-    popup.setAttribute('role', 'status');
-    return popup;
-  }
-
-  private showClusterPopup(popup: HTMLElement, members: Feature[]): void {
-    popup.replaceChildren();
-
-    const title = document.createElement('strong');
-    title.className = 'cartosp-cluster-tooltip__title';
-    title.textContent = `${members.length} services publics`;
-    popup.appendChild(title);
-
-    const list = document.createElement('ul');
-    list.className = 'cartosp-cluster-tooltip__list';
-    members
-      .slice()
-      .sort((left, right) => this.featureLabel(left).localeCompare(this.featureLabel(right)))
-      .forEach(member => {
-        const item = document.createElement('li');
-        const name = document.createElement('strong');
-        name.textContent = this.featureLabel(member);
-        item.appendChild(name);
-        const typology = member.get('typologie');
-        if (typeof typology === 'string' && typology.trim() && typology !== name.textContent) {
-          const description = document.createElement('span');
-          description.className = 'cartosp-cluster-tooltip__typology';
-          description.textContent = typology;
-          item.appendChild(description);
-        }
-        list.appendChild(item);
-      });
-    popup.appendChild(list);
-    popup.hidden = false;
-  }
-
-  private featureLabel(feature: Feature): string {
-    const label = feature.get('nom') ?? feature.get('typologie');
-    return typeof label === 'string' && label.trim() ? label : 'Service public';
   }
 
 }

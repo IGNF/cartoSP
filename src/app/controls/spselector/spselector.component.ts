@@ -48,18 +48,27 @@ export class SpselectorComponent implements OnInit, OnDestroy {
     this.clickListener = this.map.on('click', evt => {
       this.resetSelection();
       this.errorMessage = '';
-      const feature = this.map.forEachFeatureAtPixel(evt.pixel, (feature, layer) => {
+      const feature = this.map.forEachFeatureAtPixel(evt.pixel, (hit, layer) => {
+        if (!(hit instanceof Feature)) {
+          return undefined;
+        }
+        const feature = hit;
         const clusteredFeatures = feature.get('features') as Feature[] | undefined;
         if (clusteredFeatures) {
-          return clusteredFeatures.length === 1 ? clusteredFeatures[0] : undefined;
+          return clusteredFeatures.length === 1 ? clusteredFeatures[0] : feature;
         }
-        if (feature instanceof Feature && (layer === splayer || feature.get('isochroneMarker') === true)) {
+        if (feature instanceof Feature && (
+          layer === splayer ||
+          feature.get('isochroneMarker') === true ||
+          feature.get('spiderMember') === true
+        )) {
           return feature;
         }
         return undefined;
       });
 
-      if (!feature) {
+      const hitMembers = feature?.get('features') as Feature[] | undefined;
+      if (!feature || (hitMembers && hitMembers.length > 1)) {
         return;
       }
       this.selectedFeature = feature;
