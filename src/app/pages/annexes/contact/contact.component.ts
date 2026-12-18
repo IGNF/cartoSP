@@ -1,5 +1,9 @@
 import { Component, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup, FormControl, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MailContactService } from 'src/app/services/mailContact.service';
+
+type Status = 'idle' | 'sending' | 'success' | 'error' | 'rate-limited';
 
 @Component({
     selector: 'app-contact',
@@ -10,11 +14,11 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, FormControl, Validators } 
 
 export class ContactComponent {
 
-    private fb = inject(FormBuilder);
-    // privatecontactService = inject(ContactService);
+    private mailContactService = inject(MailContactService);
 
     sending = false;
-    status: 'idle' | 'sending' | 'success' | 'error' = 'idle';
+    status: Status = 'idle';
+
     messagesCategoriesList = [
         {value: "user-question", text: "Question sur l'utilisation de l'outil"},
         {value: "evolution", text: "Besoin d'évolution"},
@@ -22,9 +26,9 @@ export class ContactComponent {
     ]
 
     contactForm = new FormGroup({
-        email: new FormControl('', [Validators.required, Validators.email]),
-        categorie: new FormControl('user-question', Validators.required),
-        message: new FormControl('', [Validators.required, Validators.minLength(10), Validators.maxLength(8000)])
+        email: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.email]}),
+        categorie: new FormControl('user-question', {nonNullable: true, validators: Validators.required}),
+        message: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(8000)]})
     })
 
     isInvalid(name: string): boolean {
@@ -33,24 +37,28 @@ export class ContactComponent {
     }
 
     onSubmit(): void {
-        if (this.contactForm.invalid) {
-            this.contactForm.markAllAsDirty();
-            return;
-        }
+        if (this.sending) return;
 
-        console.log('HELLO');
+        if (this.contactForm.invalid) {
+        this.contactForm.markAllAsDirty();
+        setTimeout(() => (document.querySelector('[aria-invalid="true"]') as HTMLElement | null)?.focus());
+        return;
+        }
 
         this.sending = true;
         this.status = 'sending';
 
-        // this.contactService.send(this.contactForm.getRawValue()).subscribe({
-        //     next: () => { this.status = 'success'; this.sending = false; this.contactForm.reset(); },
-        //     error: () => { this.status = 'error'; this.sending = false; },
-        // });
-
-        // this.contactService
-        // next
-        // error 
+        this.mailContactService.send(this.contactForm.getRawValue()).subscribe({
+        next: () => {
+            this.status = 'success';
+            this.sending = false;
+            this.contactForm.reset(); // back to initial values thanks to nonNullable
+        },
+        error: (err: HttpErrorResponse) => {
+            console.error('Error sending contact form:', err);
+            this.status = err.status === 429 ? 'rate-limited' : 'error';
+            this.sending = false;
+        },
+        });
     }
-
 }
