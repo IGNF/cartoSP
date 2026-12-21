@@ -92,9 +92,6 @@
               @switch (status) {
                 @case ('sending') { <p class="fr-message">Votre message est en cours d'envoi…</p> }
                 @case ('success') { <p class="fr-message fr-message--valid">Votre message a bien été envoyé.</p> }
-                @case ('rate-limited') {
-                  <p class="fr-message fr-message--error">Trop de messages envoyés. Veuillez réessayer dans quelques minutes.</p>
-                }
                 @case ('error') {
                   <p class="fr-message fr-message--error">Votre message n'a pas pu être envoyé. Veuillez réessayer plus tard.</p>
                 }

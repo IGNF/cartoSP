@@ -3,7 +3,7 @@ import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angula
 import { HttpErrorResponse } from '@angular/common/http';
 import { MailContactService } from 'src/app/services/mailContact.service';
 
-type Status = 'idle' | 'sending' | 'success' | 'error' | 'rate-limited';
+type Status = 'idle' | 'sending' | 'success' | 'error';
 
 @Component({
     selector: 'app-contact',
@@ -26,7 +26,10 @@ export class ContactComponent {
     ]
 
     contactForm = new FormGroup({
-        email: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.email]}),
+        email: new FormControl('', {nonNullable: true, validators: [
+            Validators.required, 
+            Validators.email, 
+            Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/)]}),
         categorie: new FormControl('user-question', {nonNullable: true, validators: Validators.required}),
         message: new FormControl('', {nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(8000)]})
     })
@@ -56,7 +59,6 @@ export class ContactComponent {
         },
         error: (err: HttpErrorResponse) => {
             console.error('Error sending contact form:', err);
-            this.status = err.status === 429 ? 'rate-limited' : 'error';
             this.sending = false;
         },
         });
