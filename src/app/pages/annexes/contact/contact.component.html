@@ -13,11 +13,92 @@
               </ol>
             </div>
         </nav>
-        <div class="dsfr-container">
-          <h1>Nous contacter</h1>
-          <p>Vous avez une question sur l’utilisation de l’outil ? Vous souhaitez nous faire part d’un besoin d’évolution ? Vous pouvez écrire à <a aria-label="Envoyer un email à carto.ditp@modernisation.gouv.fr" class="fr-link" href="mailto:carto.ditp@modernisation.gouv.fr">carto.ditp&#64;modernisation.gouv.fr</a></p>
-          <p class="fr-col-12">Vous rencontrez un problème technique ? Vous pouvez écrire à  <a aria-label="Envoyer un email à contact.cartoSP@ign.fr" class="fr-link" href="mailto:contact.cartoSP@ign.fr">contact.cartoSP&#64;ign.fr</a></p>
-          <br>
-        </div>
+
+        <form [formGroup]="contactForm" (ngSubmit)="onSubmit()" novalidate>
+          <div class="dsfr-container">
+            <h1>Nous contacter</h1>
+
+            <!-- Email -->
+            <div class="fr-input-group" [class.fr-input-group--error]="isInvalid('email')">
+              <label class="fr-label" for="input-mail">
+                Votre adresse électronique
+                <span class="fr-hint-text">Format attendu : nom@domaine.fr </span>
+              </label>
+              <input id="input-mail" class="fr-input" autocomplete="email" 
+                      type="email" 
+                      formControlName="email" 
+                      [class.fr-input--error]="isInvalid('email')"
+                      [attr.aria-invalid]="isInvalid('email') || null"
+                      aria-describedby="input-mail-messages">
+              <div class="fr-messages-group" id="input-mail-messages" aria-live="polite">
+                @if (isInvalid('email')) {
+                  <p class="fr-message fr-message--error">    
+                    {{ contactForm.controls.email.hasError('required')
+                        ? 'Veuillez saisir votre adresse électronique'
+                        : 'Format attendu : nom@domaine.fr' }}
+                  </p>
+                }
+              </div>
+            </div>
+
+            <!-- Catégorie -->
+            <div class="fr-select-group" [class.fr-select-group--error]="isInvalid('categorie')">
+              <label class="fr-label" for="select-categorie">Catégorie</label>
+              <select id="select-categorie" class="fr-select" formControlName="categorie"
+                      [class.fr-select--error]="isInvalid('categorie')"
+                      [attr.aria-invalid]="isInvalid('categorie') || null"
+                      aria-describedby="select-categorie-messages">
+                @for (categorie of messagesCategoriesList; track categorie.value) {
+                  <option value="{{ categorie.value }}">{{ categorie.text }}</option>
+                }
+              </select>
+              <div class="fr-messages-group" id="select-categorie-messages" aria-live="polite">
+                @if (isInvalid('categorie')) {
+                  <p class="fr-message fr-message--error">Veuillez sélectionner une catégorie</p>
+                }
+              </div>
+            </div>
+
+            <!-- Message -->
+            <div class="fr-input-group" [class.fr-input-group--error]="isInvalid('message')">
+              <label class="fr-label" for="input-message">
+                Votre demande
+                <span class="fr-hint-text">Longueur attendue : entre 10 et 8000 caractères</span>
+              </label>
+              <textarea id="input-message" class="fr-input" formControlName="message" 
+                        placeholder="Décrivez votre demande en quelques lignes"
+                        [class.fr-input--error]="isInvalid('message')"
+                        [attr.aria-invalid]="isInvalid('message') || null"
+                        aria-describedby="input-message-messages"></textarea>
+              <div class="fr-messages-group" id="input-message-messages" aria-live="polite">
+              @if (isInvalid('message')) {
+                <p class="fr-message fr-message--error">
+                  {{ contactForm.controls.message.hasError('required')
+                    ? 'Veuillez décrire votre demande'
+                    : 'Votre demande doit contenir entre 10 et 8000 caractères' }}
+                </p>
+              }
+              </div>
+            </div>
+
+            <p>Les informations recueillies à partir de ce formulaire sont nécessaires à la gestion de votre demande.
+              <a href="/donnees-personnelles">En savoir plus sur la gestion des données à caractère personnel.</a>
+            </p>
+            <div class="fr-grid-row fr-grid-row--right">
+              <button type="submit" class="fr-btn" [disabled]="sending" title="Envoyer la demande de contact">Envoyer</button>
+            </div>
+            
+            <div class="fr-messages-group" role="status" aria-live="polite" aria-atomic="true">
+              @switch (status) {
+                @case ('sending') { <p class="fr-message">Votre message est en cours d'envoi…</p> }
+                @case ('success') { <p class="fr-message fr-message--valid">Votre message a bien été envoyé.</p> }
+                @case ('error') {
+                  <p class="fr-message fr-message--error">Votre message n'a pas pu être envoyé. Veuillez réessayer plus tard.</p>
+                }
+              }
+            </div>
+
+          </div>
+        </form>
     </div>
 </div>
